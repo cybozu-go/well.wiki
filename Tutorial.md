@@ -23,7 +23,7 @@ The rest of this document is structured as follows:
 Overview
 --------
 
-`github.com/cybozu-go/cmd` is a [context][]-based framework to build well-managed programs.
+`github.com/cybozu-go/cmd` is a context-based framework to build well-managed programs.
 
 By *managed*, we mean:
 - Goroutines can be stopped gracefully.
@@ -40,10 +40,28 @@ Example problems that `context` solves well include:
 
 - Stop a goroutine on whichever comes first, a signal or deadline.
 - Cancel goroutines immediately when one of them returns an error.
-- Carry request-scoped values throughout the program.
+- Carry request-scoped values between function calls.
 
 [`Environment`](https://godoc.org/github.com/cybozu-go/cmd#Environment) is built on top of
-`context` and provides barrier synchronization of goroutines 
+`context` to provide a kind of barrier synchronization of goroutines.  A notable difference
+from barriers is that `Environment` owns a base context which is inherited by goroutines
+started by its [`Go`](https://godoc.org/github.com/cybozu-go/cmd#Environment.Go) method.
+
+Calling [`Cancel`](https://godoc.org/github.com/cybozu-go/cmd#Environment.Cancel) for an
+environment cancels the base context and will effectively signals all goroutines started
+by its `Go` to return quickly.  If one of the goroutines started by `Go` returns a non-nil
+error, the framework calls `Cancel` immediately.
+
+### The global environment
+
+The framework initializes an `Environment` as the global environment.  The global environment
+can be referenced from everywhere via package-level functions such as [`Context`](https://godoc.org/github.com/cybozu-go/cmd#Context),
+[`Go`](https://godoc.org/github.com/cybozu-go/cmd#Go), and [`Cancel`](https://godoc.org/github.com/cybozu-go/cmd#Cancel).
+
+The framework also installs a signal handler that calls `Cancel` for the global environment
+when the program receives SIGINT or SIGTERM.
+
+Although we recommend that you depend on the global environment, you can safely ignore it.
 
 <a name="httpserver"></a>
 HTTP server
