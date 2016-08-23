@@ -20,6 +20,7 @@ The rest of this document is structured as follows:
 * [Generic server](#server)
 * [Command execution](#exec)
 * [Tracking activities](#tracking)
+* [Real world examples](#examples)
 
 <a name="overview"></a>
 Overview
@@ -31,19 +32,19 @@ By *managed*, we mean:
 - Important activities are logged.
 - Goroutines can be stopped gracefully.
 
-Let's see how we can do this:
+Let's see how we can do this.
 
 <a name="logging"></a>
 Logging
 -------
 
-We use [`github.com/cybozu-go/log`](https://github.com/cybozu-go/log) for logging.
-It is a structured logging package.  Among other features, `cybozu-go/log` can be
-configured to output logs in [JSON Lines](http://jsonlines.org/) format.
+We use [`github.com/cybozu-go/log`](https://github.com/cybozu-go/log) for  structured logging.
+Among other features, `cybozu-go/log` can be configured to output logs in
+[JSON Lines](http://jsonlines.org/) format.
 
 The only thing you must do is to call `LogConfig.Apply`.
 
-This is the minimal example:
+A minimal example looks like:
 ```go
 func main() {
     flag.Parse()
@@ -144,10 +145,52 @@ A minimal example can be found [here](https://github.com/cybozu-go/cmd/blob/mast
 Command execution
 -----------------
 
-[`LogCmd`](https://godoc.org/github.com/cybozu-go/cmd#LogCmd)
+[`LogCmd`](https://godoc.org/github.com/cybozu-go/cmd#LogCmd) is a wrapper for
+[`*exec.Cmd`](https://golang.org/pkg/os/exec/#Cmd).  It records command execution logs
+by overriding `*exec.Cmd` methods such as `Run`, `Output`, and `Wait`.
+
+Use [`CommandContext`](https://godoc.org/github.com/cybozu-go/cmd#CommandContext) to
+initialize `LogCmd` struct.
 
 <a name="tracking"></a>
 Tracking activities
 -------------------
+
+This is the final part of this tutorial.  Please read the background story first.
+
+Modern web backend typically consists of many services.  A request to an application
+often involves several other requests to internal services.  We want to track such
+request relationships.
+
+Further, Go does not provide a way to identify goroutines.  There is no goroutine ID.
+In order to track activities of a goroutine, we need to pass some ID through, for
+instance, **contexts**.
+
+The framework propagates such ID, called *request ID*, as a context value, and
+imports/exports request ID via HTTP header.  `HTTPServer`, `HTTPClient`, `LogCmd`
+record logs with request ID if it exists in the context.
+
+The context key for request ID is [`RequestIDContextKey`](https://godoc.org/github.com/cybozu-go/cmd#pkg-constants).
+[`WithRequestID`](https://godoc.org/github.com/cybozu-go/cmd#WithRequestID) is a function to embed a new request ID
+in a context.
+
+`HTTPServer` issues a new request ID if an incoming request does not have
+"X-Cybozu-Request-ID" header.  `Server` issues a new request ID for each new
+connection.  `Environment.Go` issues a new request ID for each goroutine.
+
+In short, the framework automatically tag requests with a unique ID
+and records logs with the request ID field to track activities in a goroutine
+or between services.
+
+All you need to do is to pass contexts between functions and embed the context
+in `*http.Request` before calling `HTTPClient.Do`.
+
+<a name="examples"></a>
+Real world examples
+-------------------
+
+* [`github.com/cybozu-go/aptutil`](https://github.com/cybozu-go/aptutil)
+* [`github.com/cybozu-go/goma`](https://github.com/cybozu-go/goma)
+
 
 [context]: https://blog.golang.org/context
