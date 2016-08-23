@@ -50,6 +50,7 @@ func main() {
     cmd.LogConfig{}.Apply()
     // ...
 }
+```
 
 More concrete example is [here](https://godoc.org/github.com/cybozu-go/cmd#example-LogConfig).
 
