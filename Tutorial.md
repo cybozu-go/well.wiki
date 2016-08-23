@@ -1,5 +1,5 @@
-Overview
-========
+Quick start
+-----------
 
 1. Read about [context][] and praise it.
 2. See examples ([1](https://godoc.org/github.com/cybozu-go/cmd#example-package--Basic), [2](https://godoc.org/github.com/cybozu-go/cmd#example-package--Http)) and copy them.
@@ -17,7 +17,7 @@ The rest of this document are structured as follows:
 * [HTTP server]
 * HTTP client
 * Generic server
-* Logging and tracking
+* [Logging and tracking](#Logging and tracking)
 
 Overview
 --------
