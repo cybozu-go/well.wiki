@@ -1,5 +1,5 @@
-Quick start
------------
+Summary for the impatient
+-------------------------
 
 1. Read about [context][] and praise it.
 2. See examples ([CLI](https://godoc.org/github.com/cybozu-go/cmd#example-package--Basic), [HTTP server](https://godoc.org/github.com/cybozu-go/cmd#example-package--Http)) and copy them.
@@ -13,6 +13,7 @@ Quick start
 The rest of this document is structured as follows:
 
 * [Overview](#overview)
+* [Logging](#logging)
 * [Context and `Environment`](#environment)
 * [HTTP server](#httpserver)
 * [HTTP client](#httpclient)
@@ -27,10 +28,30 @@ Overview
 `github.com/cybozu-go/cmd` is a context-based framework to build well-managed programs.
 
 By *managed*, we mean:
-- Goroutines can be stopped gracefully.
 - Important activities are logged.
+- Goroutines can be stopped gracefully.
 
 Let's see how we can do this:
+
+<a name="logging"></a>
+Logging
+-------
+
+We use [`github.com/cybozu-go/log`](https://github.com/cybozu-go/log) for logging.
+It is a structured logging package.  Among other features, `cybozu-go/log` can be
+configured to output logs in [JSON Lines](http://jsonlines.org/) format.
+
+The only thing you must do is to call `LogConfig.Apply`.
+
+This is the minimal example:
+```go
+func main() {
+    flag.Parse()
+    cmd.LogConfig{}.Apply()
+    // ...
+}
+
+More concrete example is [here](https://godoc.org/github.com/cybozu-go/cmd#example-LogConfig).
 
 <a name="environment"></a>
 Context and `Environment`
@@ -90,6 +111,7 @@ this framework should set a context to it by [`http.Request.WithContext`](https:
 then pass it to `Do`.  For this reason, the framework prohibits use of `Get`, `Head`,
 `Post`, and `PostForm` methods.  If called, they cause panic.
 
+Example:
 ```go
 func main() {
     flag.Parse()
@@ -112,9 +134,16 @@ func main() {
 Generic server
 --------------
 
+[`Server`](https://godoc.org/github.com/cybozu-go/cmd#Server) provides a skeleton
+implementation of generic network servers.  It provides graceful stop function.
+
+A minimal example can be found [here](https://github.com/cybozu-go/cmd/blob/master/server_test.go#L32-L46).
+
 <a name="exec"></a>
 Command execution
 -----------------
+
+[`LogCmd`](https://godoc.org/github.com/cybozu-go/cmd#LogCmd)
 
 <a name="tracking"></a>
 Tracking activities
