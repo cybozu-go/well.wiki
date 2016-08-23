@@ -79,13 +79,14 @@ error, the framework calls `Cancel` immediately.
 ### The global environment
 
 The framework initializes an `Environment` as the global environment.  The global environment
-can be referenced from everywhere via package-level functions such as [`Context`](https://godoc.org/github.com/cybozu-go/cmd#Context),
-[`Go`](https://godoc.org/github.com/cybozu-go/cmd#Go), and [`Cancel`](https://godoc.org/github.com/cybozu-go/cmd#Cancel).
+can be referenced from everywhere via package-level functions such as
+[`Go`](https://godoc.org/github.com/cybozu-go/cmd#Go), and
+[`Cancel`](https://godoc.org/github.com/cybozu-go/cmd#Cancel).
 
 The framework also installs a signal handler that calls `Cancel` for the global environment
 when the program receives SIGINT or SIGTERM.
 
-Although we recommend that you depend on the global environment, you can safely ignore it.
+Although we think depending on the global environment is reasonable, you can live without it.
 
 <a name="httpserver"></a>
 HTTP server
@@ -176,7 +177,8 @@ in a context.
 
 `HTTPServer` issues a new request ID if an incoming request does not have
 "X-Cybozu-Request-ID" header.  `Server` issues a new request ID for each new
-connection.  `Environment.Go` issues a new request ID for each goroutine.
+connection.  `Environment.Go` issues a new request ID for each goroutine
+if the base context of the environment does not have one.
 
 In short, the framework automatically tag requests with a unique ID
 and records logs with the request ID field to track activities in a goroutine
