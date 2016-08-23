@@ -1,3 +1,17 @@
+Overview
+========
+
+1. Read about [context][] and praise it.
+2. See examples ([1](https://godoc.org/github.com/cybozu-go/cmd#example-package--Basic), [2](https://godoc.org/github.com/cybozu-go/cmd#example-package--Http)) and copy them.
+3. Wrap [`*http.Server`](https://golang.org/pkg/net/http/#Server) in [`cmd.HTTPServer`](https://godoc.org/github.com/cybozu-go/cmd#HTTPServer).
+4. Wrap [`*http.Client`](https://golang.org/pkg/net/http/#Client) in [`cmd.HTTPClient`](https://godoc.org/github.com/cybozu-go/cmd#HTTPClient).  
+    Use [`Do`](https://godoc.org/github.com/cybozu-go/cmd#HTTPClient.Do).  Never use `Get`,`Head`,`Post`,`PostForm`.
+5. Use [`cmd.CommandContext`](https://godoc.org/github.com/cybozu-go/cmd#CommandContext) instead of [`exec.Command`](https://golang.org/pkg/os/exec/#Command) and [`exec.CommandContext`](https://golang.org/pkg/os/exec/#CommandContext).
+6. Do not miss the context.  For HTTP requests, [*http.Request.Context](https://golang.org/pkg/net/http/#Request.Context) gives you one.  
+    You can pick the base context from the ground by [`cmd.Context`](https://godoc.org/github.com/cybozu-go/cmd#Context) to begin with.
+
+The rest of this document are structured as follows:
+
 * [Overview](#Overview)
 * [Context and `Environment`](#Context and `Environment`)
 * [HTTP server]
@@ -8,8 +22,26 @@
 Overview
 --------
 
+`github.com/cybozu-go/cmd` is a [context][]-based framework to build well-managed programs.
+
+By *managed*, we mean:
+- Goroutines can be stopped gracefully.
+- Important activities are logged.
+
+Let's see how we can do this:
+
 Context and `Environment`
 -------------------------
+
+[`context`](https://golang.org/pkg/context/) is a new package introduced in Go 1.7.
+Example problems that `context` solves well include:
+
+- Stop a goroutine on whichever comes first, a signal or deadline.
+- Cancel goroutines immediately when one of them returns an error.
+- Carry request-scoped values throughout the program.
+
+[`Environment`](https://godoc.org/github.com/cybozu-go/cmd#Environment) is built on top of
+`context` and provides barrier synchronization of goroutines 
 
 HTTP server
 -----------
@@ -22,3 +54,5 @@ Generic server
 
 Logging and tracking
 --------------------
+
+[context]: https://blog.golang.org/context
