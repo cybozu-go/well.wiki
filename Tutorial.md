@@ -2,13 +2,13 @@ Quick start
 -----------
 
 1. Read about [context][] and praise it.
-2. See examples ([1](https://godoc.org/github.com/cybozu-go/cmd#example-package--Basic), [2](https://godoc.org/github.com/cybozu-go/cmd#example-package--Http)) and copy them.
+2. See examples ([CLI](https://godoc.org/github.com/cybozu-go/cmd#example-package--Basic), [HTTP server](https://godoc.org/github.com/cybozu-go/cmd#example-package--Http)) and copy them.
 3. Wrap [`*http.Server`](https://golang.org/pkg/net/http/#Server) in [`cmd.HTTPServer`](https://godoc.org/github.com/cybozu-go/cmd#HTTPServer).
 4. Wrap [`*http.Client`](https://golang.org/pkg/net/http/#Client) in [`cmd.HTTPClient`](https://godoc.org/github.com/cybozu-go/cmd#HTTPClient).  
     Use [`Do`](https://godoc.org/github.com/cybozu-go/cmd#HTTPClient.Do).  Never use `Get`,`Head`,`Post`,`PostForm`.
 5. Use [`cmd.CommandContext`](https://godoc.org/github.com/cybozu-go/cmd#CommandContext) instead of [`exec.Command`](https://golang.org/pkg/os/exec/#Command) and [`exec.CommandContext`](https://golang.org/pkg/os/exec/#CommandContext).
 6. Do not miss the context.  For HTTP requests, [*http.Request.Context](https://golang.org/pkg/net/http/#Request.Context) gives you one.  
-    You can pick the base context from the ground by [`cmd.Context`](https://godoc.org/github.com/cybozu-go/cmd#Context) to begin with.
+    If uncertain, use [`Go`](https://godoc.org/github.com/cybozu-go/cmd#Go) to start a goroutine and receive a context for it.
 
 The rest of this document is structured as follows:
 
@@ -17,7 +17,8 @@ The rest of this document is structured as follows:
 * [HTTP server](#httpserver)
 * [HTTP client](#httpclient)
 * [Generic server](#server)
-* [Logging and tracking](#logging)
+* [Command execution](#exec)
+* [Tracking activities](#tracking)
 
 <a name="overview"></a>
 Overview
@@ -67,16 +68,56 @@ Although we recommend that you depend on the global environment, you can safely 
 HTTP server
 -----------
 
+[`HTTPServer`](https://godoc.org/github.com/cybozu-go/cmd#HTTPServer) is a wrapper for
+[`*http.Server`](https://golang.org/pkg/net/http/#Server).  It provides access logs and
+graceful stop function.
+
+Unlike `*http.Server`, `HTTPServer`'s [`ListenAndServe`](https://godoc.org/github.com/cybozu-go/cmd#HTTPServer.ListenAndServe)
+returns immediately.  The server itself runs in a goroutine started by `Go` in an environment.
+
+Example of its usage is [here](https://github.com/cybozu-go/cmd/blob/master/example_test.go#L41).
+
 <a name="httpclient"></a>
 HTTP client
 -----------
+
+[`HTTPClient`](https://godoc.org/github.com/cybozu-go/cmd#HTTPClient) is a wrapper for
+[`*http.Client`](https://golang.org/pkg/net/http/#Client).  It records HTTP request logs
+by overriding [`Do`](https://godoc.org/github.com/cybozu-go/cmd#HTTPClient.Do).
+
+Go 1.7 adds context to `*http.Request` to support context-based cancellation.  Users of
+this framework should set a context to it by [`http.Request.WithContext`](https://golang.org/pkg/net/http/#Request.WithContext),
+then pass it to `Do`.  For this reason, the framework prohibits use of `Get`, `Head`,
+`Post`, and `PostForm` methods.  If called, they cause panic.
+
+```go
+func main() {
+    flag.Parse()
+    cmd.LogConfig{}.Apply()
+
+    client := &HTTPClient{
+        Client: &http.Client{},
+        Severity: log.LvDebug,    // record successful requests as debug level logs.
+    }
+
+    req, _ := http.NewRequest("GET", "http://...", nil)
+    req = req.WithContext(cmd.Context())  // give the context.
+
+    resp, err := client.Do(req)
+    // ...
+}
+```
 
 <a name="server"></a>
 Generic server
 --------------
 
-<a name="logging"></a>
-Logging and tracking
---------------------
+<a name="exec"></a>
+Command execution
+-----------------
+
+<a name="tracking"></a>
+Tracking activities
+-------------------
 
 [context]: https://blog.golang.org/context
