@@ -10,15 +10,16 @@ Quick start
 6. Do not miss the context.  For HTTP requests, [*http.Request.Context](https://golang.org/pkg/net/http/#Request.Context) gives you one.  
     You can pick the base context from the ground by [`cmd.Context`](https://godoc.org/github.com/cybozu-go/cmd#Context) to begin with.
 
-The rest of this document are structured as follows:
+The rest of this document is structured as follows:
 
-* [Overview](#Overview)
-* [Context and `Environment`](#Context and `Environment`)
-* [HTTP server]
-* HTTP client
-* Generic server
-* [Logging and tracking](#Logging and tracking)
+* [Overview](#overview)
+* [Context and `Environment`](#environment)
+* [HTTP server](#httpserver)
+* [HTTP client](#httpclient)
+* [Generic server](#server)
+* [Logging and tracking](#logging)
 
+<a name="overview"></a>
 Overview
 --------
 
@@ -30,6 +31,7 @@ By *managed*, we mean:
 
 Let's see how we can do this:
 
+<a name="environment"></a>
 Context and `Environment`
 -------------------------
 
@@ -43,15 +45,19 @@ Example problems that `context` solves well include:
 [`Environment`](https://godoc.org/github.com/cybozu-go/cmd#Environment) is built on top of
 `context` and provides barrier synchronization of goroutines 
 
+<a name="httpserver"></a>
 HTTP server
 -----------
 
+<a name="httpclient"></a>
 HTTP client
 -----------
 
+<a name="server"></a>
 Generic server
 --------------
 
+<a name="logging"></a>
 Logging and tracking
 --------------------
 
