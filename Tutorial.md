@@ -213,5 +213,7 @@ Real world examples
 * [`github.com/cybozu-go/aptutil`](https://github.com/cybozu-go/aptutil)
 * [`github.com/cybozu-go/goma`](https://github.com/cybozu-go/goma)
 
+We would love to hear if you have a project using `github.com/cybozu-go/cmd`.
+Please contact us on Twitter [@ymmt2005](https://twitter.com/ymmt2005).
 
 [context]: https://blog.golang.org/context
