@@ -116,20 +116,39 @@ then pass it to `Do`.  For this reason, the framework prohibits use of `Get`, `H
 
 Example:
 ```go
+import (
+    "flag"
+    "http"
+
+    "github.com/cybozu-go/cmd"
+    "github.com/cybozu-go/log"
+)
+
 func main() {
     flag.Parse()
     cmd.LogConfig{}.Apply()
 
-    client := &HTTPClient{
+    client := &cmd.HTTPClient{
         Client: &http.Client{},
         Severity: log.LvDebug,    // record successful requests as debug level logs.
     }
 
-    req, _ := http.NewRequest("GET", "http://...", nil)
-    req = req.WithContext(cmd.Context())  // give the context.
+    cmd.Go(func(ctx context.Context() error) {
+        req, _ := http.NewRequest("GET", "http://...", nil)
+        req = req.WithContext(ctx)
+        resp, err := client.Do(req)
+        if err != nil {
+            return err
+        }
+        // use resp
+        return nil
+    })
 
-    resp, err := client.Do(req)
-    // ...
+    cmd.Stop()
+    err := cmd.Wait()
+    if err != nil {
+        log.ErrorExit(err)
+    }
 }
 ```
 
