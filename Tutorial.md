@@ -8,7 +8,7 @@ Summary for the impatient
     Use [`Do`](https://godoc.org/github.com/cybozu-go/cmd#HTTPClient.Do).  Never use `Get`,`Head`,`Post`,`PostForm`.
 5. Use [`cmd.CommandContext`](https://godoc.org/github.com/cybozu-go/cmd#CommandContext) instead of [`exec.Command`](https://golang.org/pkg/os/exec/#Command) and [`exec.CommandContext`](https://golang.org/pkg/os/exec/#CommandContext).
 6. Do not miss the context.  For HTTP requests, [*http.Request.Context](https://golang.org/pkg/net/http/#Request.Context) gives you one.  
-    If uncertain, use [`Go`](https://godoc.org/github.com/cybozu-go/cmd#Go) to start a goroutine and receive a context for it.
+    If uncertain, use [`cmd.Go`](https://godoc.org/github.com/cybozu-go/cmd#Go) to start a goroutine and receive a context for it.
 
 The rest of this document is structured as follows:
 
