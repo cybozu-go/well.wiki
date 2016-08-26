@@ -1,1 +1,1 @@
-Welcome to the cmd wiki!
+[[TOC]]
