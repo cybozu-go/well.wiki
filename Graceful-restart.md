@@ -1,4 +1,4 @@
-<span style="font-size: x-large">*Graceful restart cannot be perfect without graceful stop*</span>.
+### Graceful restart cannot be perfect *without graceful stop*.
 
 Fortunately, you already know how to implement graceful stop with this framework.
 If don't, read [[Tutorial]] first.
