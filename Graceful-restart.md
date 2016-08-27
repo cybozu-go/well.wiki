@@ -110,7 +110,7 @@ and the master process is not affected by graceful restarts.
 You may implement your own logic to handle SIGHUP and open other log
 files in the master process.
 
-### Listening socket cannot be changed.
+### Listening sockets cannot be changed.
 
 This is because the master process starts listening and is not affected
 by graceful restarts.
