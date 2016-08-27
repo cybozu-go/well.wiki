@@ -1,6 +1,6 @@
 ### Graceful restart cannot be perfect *without graceful stop*.
 
-Fortunately, you already know how to implement graceful stop with this framework.
+Fortunately, you already know how to implement graceful stop with this framework.  
 If don't, read [[Tutorial]] first.
 
 * [How it works](#how-it-works)
@@ -120,4 +120,4 @@ Systemd socket activation
 
 [`cmd.SystemdListeners`](https://godoc.org/github.com/cybozu-go/cmd#SystemdListeners)
 can be used for `Graceful.Listen` function.  If used, the program can receive
-listers from [systemd socket activation](https://www.freedesktop.org/software/systemd/man/systemd.socket.html).
+listeners from [systemd socket activation](https://www.freedesktop.org/software/systemd/man/systemd.socket.html).
