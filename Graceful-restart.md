@@ -1,5 +1,124 @@
-**Graceful restart cannot be perfect without graceful stop**.
+Graceful restart cannot be perfect without graceful stop.
+=========================================================
 
-As the framework already provides functions for graceful stop,
-implementing graceful restart is an easy task.
+Fortunately, you already know how to implement graceful stop with this framework.
+If don't, read [[Tutorial]] first.
 
+* [How it works](#how-it-works)
+* [Example HTTP server](#example-http-server)
+* [Limitations](#limitations)
+* [Systemd socket activation](#systemd-socket-activation)
+
+How it works
+------------
+
+In order to implement graceful restart of network servers, a process, named *the master process* here,
+keeps listening sockets and passes them to actual network server processes.  When a restart is requested,
+the master process shuts down the current server gracefully and starts a new server process.
+Because listening sockets are kept between restarts, clients will not experience server failure.
+
+[`cmd.Graceful`](https://godoc.org/github.com/cybozu-go/cmd#Graceful) helps implementation of such servers.
+It creates listening sockets and passes them to a child process that executes the same binary of the
+master process.  The child can identify itself not the master by a special environment variable
+`CYBOZU_LISTEN_FDS`.  The child then uses listening sockets passed by the master to accept connections.
+
+If SIGHUP signal is sent to the master, it immediately sends SIGTERM to the child process.  The child
+process closes listening sockets as soon as it gets SIGTERM thanks to the framework.  The master can
+therefore starts a new child process soon after SIGTERM.  This way, clients will not wait long while
+the server is restarting.
+
+Example HTTP server
+-------------------
+
+Let's see how to implement HTTP server that can be restarted gracefully.
+A simple HTTP server can be implemented like this:
+```go
+package main
+
+import (
+    "net"
+    "net/http"
+
+    "github.com/cybozu-go/cmd"
+    "github.com/cybozu-go/log"
+)
+
+// serve is called in child processes.
+func serve(listeners []net.Listener) {
+    // cmd.HTTPServer implements graceful stoppable HTTP server.
+    s := &cmd.HTTPServer{
+        Server: &http.Server{
+            Handler: http.FileServer(http.Dir("/path/to/files")),
+        },
+    }
+    for _, ln := range listeners {
+        s.Serve(ln)
+    }
+
+    err := cmd.Wait()
+    if err != nil && !cmd.IsSignaled(err) {
+        log.ErrorExit(err)
+    }
+}
+
+func listen() ([]net.Listener, error) {
+    ln, err := net.Listen("tcp", ":8080")
+    if err != nil {
+        return nil, err
+    }
+    return []net.Listener{ln}, nil
+}
+
+func main() {
+    flag.Parse()
+    cmd.LogConfig{}.Apply()
+
+    g := &cmd.Graceful{
+        Listen: listen,
+        Serve: serve,
+        ExitTimeout: 30 * time.Second,
+    }
+    g.Run()
+
+    // g.Run() only returns in the main process.
+    err := cmd.Wait()
+    if err != nil && !cmd.IsSignaled(err) {
+        log.ErrorExit(err)
+    }
+}
+```
+
+You will notice that logs from this program has "pid" field.
+It is the process ID of the current child process.
+
+    2016-08-27T08:22:08.342472Z localhost prog info: "cmd: new child" pid=17082
+    (snip)
+    2016-08-27T08:22:08.342934Z localhost prog info: "cmd: waiting for all goroutines to complete"
+    2016-08-27T08:22:08.343044Z localhost prog warning: "cmd: got signal" signal="terminated" pid=17082
+    2016-08-27T08:22:08.343148Z localhost prog info: "cmd: waiting for all goroutines to complete" pid=17082
+
+Limitations
+-----------
+
+The current implementation has several limitations.
+Easy workaround for them is to stop and start the server.
+
+### Log file name cannot be changed.
+
+This is because the master process works as a log server for children,
+and the master process is not affected by graceful restarts.
+
+You may implement your own logic to handle SIGHUP and open other log
+files in the master process.
+
+### Listening socket cannot be changed.
+
+This is because the master process starts listening and is not affected
+by graceful restarts.
+
+Systemd socket activation
+-------------------------
+
+[`cmd.SystemdListeners`](https://godoc.org/github.com/cybozu-go/cmd#SystemdListeners)
+can be used for `Graceful.Listen` function.  If used, the program can receive
+listers from [systemd socket activation](https://www.freedesktop.org/software/systemd/man/systemd.socket.html).
