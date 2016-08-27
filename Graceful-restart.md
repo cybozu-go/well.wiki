@@ -29,7 +29,7 @@ the server is restarting.
 Example HTTP server
 -------------------
 
-Let's see how to implement HTTP server that can be restarted gracefully.
+Let's see how to implement HTTP server that can be restarted gracefully.  
 A simple HTTP server can be implemented like this:
 ```go
 package main
@@ -108,7 +108,22 @@ This is because the master process works as a log server for children,
 and the master process is not affected by graceful restarts.
 
 You may implement your own logic to handle SIGHUP and open other log
-files in the master process.
+files in the master process as follows:
+```go
+func main() {
+    // ...
+    g.Run()
+    go func() {
+        sighupCh := make(chan os.Signal, 2)
+        signal.Notify(sighupCh, syscall.SIGHUP)
+        for _ := range sighupCh {
+            logger := log.DefaultLogger()
+            newOutput := ...
+            logger.SetOutput(newOutput)
+        }
+    }()
+}
+```
 
 ### Listening sockets cannot be changed.
 
