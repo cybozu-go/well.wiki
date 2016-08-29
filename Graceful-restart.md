@@ -139,7 +139,9 @@ Systemd socket activation
 can be used for `Graceful.Listen` function.  If used, the program can receive
 listeners from [systemd](https://www.freedesktop.org/software/systemd/man/systemd.socket.html).
 
-This function can be used for *mostly* graceful restart of programs.  Unlike 
+### `Mostly` graceful restart using systemd
+
+`cmd.SystemdListeners` can be used for mostly graceful restart of servers.  Unlike 
 [`cmd.Graceful`](https://godoc.org/github.com/cybozu-go/cmd#Graceful), systemd wait for
 the current process to terminate before starting the next process.  This is good and bad:
 
