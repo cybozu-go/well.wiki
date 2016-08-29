@@ -7,6 +7,7 @@ If don't, read [[Tutorial]] first.
 * [Example HTTP server](#example-http-server)
 * [Limitations](#limitations)
 * [Systemd socket activation](#systemd-socket-activation)
+    * [Mostly graceful restart using systemd](#mostly)
 
 How it works
 ------------
@@ -139,6 +140,7 @@ Systemd socket activation
 can be used for `Graceful.Listen` function.  If used, the program can receive
 listeners from [systemd](https://www.freedesktop.org/software/systemd/man/systemd.socket.html).
 
+<a name="mostly"></a>
 ### `Mostly` graceful restart using systemd
 
 `cmd.SystemdListeners` can be used for mostly graceful restart of servers.  Unlike 
