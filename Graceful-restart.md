@@ -164,6 +164,7 @@ import (
     "github.com/cybozu-go/cmd"
     "github.com/cybozu-go/log"
 )
+
 func main() {
     flag.Parse()
     cmd.LogConfig{}.Apply()
