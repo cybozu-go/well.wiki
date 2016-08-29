@@ -35,8 +35,10 @@ A simple HTTP server can be implemented like this:
 package main
 
 import (
+    "flag"
     "net"
     "net/http"
+    "time"
 
     "github.com/cybozu-go/cmd"
     "github.com/cybozu-go/log"
@@ -135,4 +137,58 @@ Systemd socket activation
 
 [`cmd.SystemdListeners`](https://godoc.org/github.com/cybozu-go/cmd#SystemdListeners)
 can be used for `Graceful.Listen` function.  If used, the program can receive
-listeners from [systemd socket activation](https://www.freedesktop.org/software/systemd/man/systemd.socket.html).
+listeners from [systemd](https://www.freedesktop.org/software/systemd/man/systemd.socket.html).
+
+This function can be used for *mostly* graceful restart of programs.  Unlike 
+[`cmd.Graceful`](https://godoc.org/github.com/cybozu-go/cmd#Graceful), systemd wait for
+the current process to terminate before starting the next process.  This is good and bad:
+
+Good points:
+* No two processes run concurrently.  This is safer.
+* No limitations to logging etc.
+
+Bad points:
+* If the current process takes long to terminate, clients experience service fault.
+* You need to kill the process in such cases.
+
+Programs that implement graceful restart with systemd should therefore have timeouts
+for quick exit.
+
+Example:
+```go
+import (
+    "flag"
+    "net/http"
+    "time"
+
+    "github.com/cybozu-go/cmd"
+    "github.com/cybozu-go/log"
+)
+func main() {
+    flag.Parse()
+    cmd.LogConfig{}.Apply()
+
+    s := &cmd.HTTPServer{
+        Server: &http.Server{
+            Handler: ...
+        },
+
+        // For quick exit, wait timeouts in 10 seconds.
+        ShutdownTimeout: 10 * time.Second,
+    }
+
+    listeners, err := cmd.SystemdListeners()
+    if err != nil {
+        log.ErrorExit(err)
+    }
+    for _, ln := range listeners {
+        s.Serve(ln)
+    }
+
+    // cmd.Wait waits no longer than 10 seconds.
+    err := cmd.Wait()
+    if err != nil && !cmd.IsSignaled(err) {
+        log.ErrorExit(err)
+    }
+}
+```
