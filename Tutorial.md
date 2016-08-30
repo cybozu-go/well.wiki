@@ -29,7 +29,7 @@ Overview
 
 `github.com/cybozu-go/cmd` is a context-based framework to build well-managed programs.
 
-By *managed*, we mean:
+Our definition of *well-managed* is:
 - Important activities are logged.
 - Goroutines can be stopped gracefully.
 
@@ -61,9 +61,9 @@ Context and `Environment`
 -------------------------
 
 [`context`](https://golang.org/pkg/context/) is a new package introduced in Go 1.7.
-Example problems that `context` solves well include:
+Problems that `context` solves well include:
 
-- Stop a goroutine on whichever comes first, a signal or deadline.
+- Stop a goroutine on a signal or a deadline whichever comes first.
 - Cancel goroutines immediately when one of them returns an error.
 - Carry request-scoped values between function calls.
 
@@ -213,6 +213,7 @@ Real world examples
 
 * [`github.com/cybozu-go/aptutil`](https://github.com/cybozu-go/aptutil)
 * [`github.com/cybozu-go/goma`](https://github.com/cybozu-go/goma)
+* [`github.com/cybozu-go/usocksd`](https://github.com/cybozu-go/usocksd)
 
 We would love to hear if you have a project using `github.com/cybozu-go/cmd`.
 Please contact us on Twitter [@ymmt2005](https://twitter.com/ymmt2005).
