@@ -73,6 +73,33 @@ Problems that `context` solves well include:
 from barriers is that `Environment` owns a base context which is inherited by goroutines
 started by its [`Go`](https://godoc.org/github.com/cybozu-go/cmd#Environment.Go) method.
 
+```go
+import (
+    "github.com/cybozu-go/cmd"
+    "github.com/cybozu-go/log"
+)
+
+func main() {
+    env := cmd.NewEnvironment(context.Background())
+    env.Go(func(ctx context.Context) error {
+        // do something
+    })
+    env.Go(...)
+
+    // Stop declares no more Go is called.
+    // This is optional if env.Cancel will be called
+    // at some point (or by a signal).
+    env.Stop()
+
+    // Wait returns when all goroutines return, or when
+    // a goroutine returns non-nil error.
+    err := env.Wait()
+    if err != nil {
+        log.ErrorExit(err)
+    }
+}
+```
+
 Calling [`Cancel`](https://godoc.org/github.com/cybozu-go/cmd#Environment.Cancel) for an
 environment cancels the base context and will effectively signals all goroutines started
 by its `Go` to return quickly.  If one of the goroutines started by `Go` returns a non-nil
@@ -88,7 +115,7 @@ can be referenced from everywhere via package-level functions such as
 The framework also installs a signal handler that calls `Cancel` for the global environment
 when the program receives SIGINT or SIGTERM.
 
-Although we think depending on the global environment is reasonable, you can live without it.
+We think depending on the global environment is advisable, but you can go without it anyway.
 
 <a name="httpserver"></a>
 HTTP server
