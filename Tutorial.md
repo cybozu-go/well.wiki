@@ -22,7 +22,6 @@ The rest of this document is structured as follows:
 * [Generic server](#server)
 * [Command execution](#exec)
 * [Tracking activities](#tracking)
-* [Real world examples](#examples)
 * [Further reading](#further)
 
 <a name="overview"></a>
@@ -253,17 +252,6 @@ func foo(ctx context.Context) {
     log.Info("log message", fields)
 }
 ```
-
-<a name="examples"></a>
-Real world examples
--------------------
-
-* [`github.com/cybozu-go/aptutil`](https://github.com/cybozu-go/aptutil)
-* [`github.com/cybozu-go/goma`](https://github.com/cybozu-go/goma)
-* [`github.com/cybozu-go/usocksd`](https://github.com/cybozu-go/usocksd)
-
-We would love to hear if you have a project using `github.com/cybozu-go/cmd`.
-Please contact us on Twitter [@ymmt2005](https://twitter.com/ymmt2005).
 
 <a name="further"></a>
 Further reading
