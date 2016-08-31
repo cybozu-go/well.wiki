@@ -9,6 +9,8 @@ Summary for the impatient
 5. Use [`cmd.CommandContext`](https://godoc.org/github.com/cybozu-go/cmd#CommandContext) instead of [`exec.Command`](https://golang.org/pkg/os/exec/#Command) and [`exec.CommandContext`](https://golang.org/pkg/os/exec/#CommandContext).
 6. Do not miss the context.  For HTTP requests, [*http.Request.Context](https://golang.org/pkg/net/http/#Request.Context) gives you one.  
     If uncertain, use [`cmd.Go`](https://godoc.org/github.com/cybozu-go/cmd#Go) to start a goroutine and receive a context for it.
+7. Use [`cmd.FieldsFromContext`](https://godoc.org/github.com/cybozu-go/cmd#FieldsFromContext) to prepare log fields.  
+    Doing so will add request tracking information to your logs.
 
 The rest of this document is structured as follows:
 
@@ -179,33 +181,78 @@ Tracking activities
 
 This is the final part of this tutorial.  Please read the background story first.
 
+### Backgrounds
+
 Modern web backend typically consists of many services.  A request to an application
 often involves several other requests to internal services.  We want to track such
-request relationships.
+requests between servers.
 
 Further, Go does not provide a way to identify goroutines.  There is no goroutine ID.
-In order to track activities of a goroutine, we need to pass some ID through, for
-instance, **contexts**.
+In order to track activities of a goroutine, we need to pass some ID between functions
+and/or methods.
 
-The framework propagates such ID, called *request ID*, as a context value, and
-imports/exports request ID via HTTP header.  `HTTPServer`, `HTTPClient`, `LogCmd`
-record logs with request ID if it exists in the context.
+### Using context for ID propagation
+
+Fortunately, we already have a good method to convey such tracking information.
+Yes `context` is it.
+
+The framework propagates such ID, called *request ID*, as a context value between
+function/method calls and imports/exports request ID via HTTP header.
 
 The context key for request ID is [`RequestIDContextKey`](https://godoc.org/github.com/cybozu-go/cmd#pkg-constants).
 [`WithRequestID`](https://godoc.org/github.com/cybozu-go/cmd#WithRequestID) is a function to embed a new request ID
 in a context.
 
+### ID auto generation
+
 `HTTPServer` issues a new request ID if an incoming request does not have
-"X-Cybozu-Request-ID" header.  `Server` issues a new request ID for each new
-connection.  `Environment.Go` issues a new request ID for each goroutine
-if the base context of the environment does not have one.
+"X-Cybozu-Request-ID" header.  Note that the context of an HTTP request
+can be referenced by [`http.Request.Context`](https://golang.org/pkg/net/http/#Request.Context).
 
-In short, the framework automatically tag requests with a unique ID
-and records logs with the request ID field to track activities in a goroutine
-or between services.
+`Server` issues a new request ID for each new connection.
 
-All you need to do is to pass contexts between functions and embed the context
-in `*http.Request` before calling `HTTPClient.Do`.
+`Environment.Go` issues a new request ID for each goroutine.
+
+### Logging
+
+`HTTPServer`, `HTTPClient`, `LogCmd` record their activities into logs.
+The logs have request ID field if contexts given to them have request IDs.
+
+You need to set a context in `http.Request` before calling `HTTPClient.Do` as follows:
+```go
+// Initialize at some point.
+var client *cmd.HTTPClient
+
+func foo(ctx context.Context) error {
+    r, err := http.NewRequest("GET", "http://.../", nil)
+    if err != nil {
+        return err
+    }
+
+    // Set context.
+    // You can also specify request timeout by:
+    // ctx, cancel := context.WithCancel(ctx, timeout)
+    r = r.WithContext(ctx)
+
+    resp, err := client.Do(r)
+    if err != nil {
+        return err
+    }
+    defer resp.Body.Close()
+
+    // use resp
+}
+```
+
+Use [`FieldsWithContext`](https://godoc.org/github.com/cybozu-go/cmd#FieldsFromContext)
+function to prepare log fields if you want to record logs by yourself:
+```go
+func foo(ctx context.Context) {
+    fields := cmd.FieldsWithContext(ctx)
+    fields["other_field"] = "other value"
+    log.Info("log message", fields)
+}
+```
 
 <a name="examples"></a>
 Real world examples
