@@ -48,10 +48,18 @@ The only thing you must do is to call `LogConfig.Apply`.
 
 A minimal example looks like:
 ```go
+import (
+    "github.com/cybozu-go/cmd"
+    "github.com/cybozu-go/log"
+)
+
 func main() {
     flag.Parse()
     cmd.LogConfig{}.Apply()
-    // ...
+    log.Info("test", map[string]interface{}{
+        "field1": 123,
+        "field2": ["a", "b", "c"],
+    })
 }
 ```
 
@@ -81,6 +89,10 @@ import (
 
 func main() {
     env := cmd.NewEnvironment(context.Background())
+
+    // If a goroutine started by Go returns non-nil error,
+    // the framework calls env.Cancel(err) to signal other
+    // goroutines to stop soon.
     env.Go(func(ctx context.Context) error {
         // do something
     })
@@ -91,9 +103,11 @@ func main() {
     // at some point (or by a signal).
     env.Stop()
 
-    // Wait returns when all goroutines return, or when
-    // a goroutine returns non-nil error.
+    // Wait returns when all goroutines return.
     err := env.Wait()
+
+    // err is an error passed to env.Cancel, or nil
+    // if no one called Cancel.
     if err != nil {
         log.ErrorExit(err)
     }
