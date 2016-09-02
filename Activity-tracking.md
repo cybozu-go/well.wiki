@@ -17,28 +17,39 @@ Further, Go does not provide a way to identify goroutines.  There is no goroutin
 In order to track activities of a goroutine, we need to pass some ID between functions
 and/or methods.
 
+Below we call such an identifier **a request ID**.
+
 <a name="propagation"></a>
 How to propagate request ID
 ---------------------------
 
-Fortunately, we already have a good method to convey such tracking information.
-Yes `context` is it.
+Between function/method calls, we can use `context` of course.
+The context key of request ID is [`RequestIDContextKey`](https://godoc.org/github.com/cybozu-go/cmd#pkg-constants).
 
-The framework propagates such ID, called *request ID*, as a context value between
-function/method calls and imports/exports request ID via HTTP header.
+Since the framework provides contexts everywhere, it should be easy
+to keep one for ID propagation.  Note that the context of HTTP request 
+can be obtained by [`http.Request.Context`](https://golang.org/pkg/net/http/#Request.Context)
+and be set by [`http.Request.WithContext`](https://golang.org/pkg/net/http/#Request.WithContext).
 
-The context key for request ID is [`RequestIDContextKey`](https://godoc.org/github.com/cybozu-go/cmd#pkg-constants).
-[`WithRequestID`](https://godoc.org/github.com/cybozu-go/cmd#WithRequestID) is a function to embed a new request ID
-in a context.
+Between HTTP servers, we use a special header "X-Cybozu-Request-ID".
+The value of the header is used as request ID, if the header exists.
+
+[`HTTPClient`](https://godoc.org/github.com/cybozu-go/cmd#HTTPClient),
+a wrapper for `http.Client`, automatically adds the header if the context
+of the request passed to `Do` has a request ID.
 
 ID generation
 -------------
 
-`HTTPServer` issues a new request ID if an incoming request does not have
-"X-Cybozu-Request-ID" header.  Note that the context of an HTTP request
-can be referenced by [`http.Request.Context`](https://golang.org/pkg/net/http/#Request.Context).
+Although the framework comes with [an ultra fast ID generator](https://godoc.org/github.com/cybozu-go/cmd#IDGenerator),
+for most cases request ID is generated automatically.
 
-`Server` issues a new request ID for each new connection.
+[`HTTPServer`](https://godoc.org/github.com/cybozu-go/cmd#HTTPServer),
+a wrapper for `http.Server`, issues a new request ID if an incoming request
+does not have "X-Cybozu-Request-ID" header.
+
+[`Server`](https://godoc.org/github.com/cybozu-go/cmd#Server) issues a new request ID
+for each new connection and passes it to the handler function.
 
 `Environment.GoWithID` issues/overwrites a new request ID for each goroutine.
 
