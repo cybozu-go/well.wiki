@@ -56,7 +56,7 @@ func main() {
     cmd.LogConfig{}.Apply()
     log.Info("test", map[string]interface{}{
         "field1": 123,
-        "field2": ["a", "b", "c"],
+        "field2": []string{"a", "b", "c"},
     })
 }
 ```
