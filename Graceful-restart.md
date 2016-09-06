@@ -6,6 +6,7 @@ If don't, read [[Tutorial]] first.
 * [How it works](#how-it-works)
 * [Example HTTP server](#example-http-server)
 * [Limitations](#limitations)
+* [Windows](#windows)
 * [Systemd socket activation](#systemd-socket-activation)
     * [Mostly graceful restart using systemd](#mostly)
 
@@ -132,6 +133,14 @@ func main() {
 
 This is because the master process starts listening and is not affected
 by graceful restarts.
+
+Windows
+-------
+
+The current implementation does not support Windows.
+
+However, programs using `cmd.Graceful` can be compiled and run on Windows
+because the framework provides a dummy implementation.
 
 Systemd socket activation
 -------------------------
