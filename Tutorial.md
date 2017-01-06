@@ -200,7 +200,7 @@ Generic server
 [`Server`](https://godoc.org/github.com/cybozu-go/cmd#Server) provides a skeleton
 implementation of generic network servers.  It provides graceful stop function.
 
-A minimal example can be found [here](https://github.com/cybozu-go/cmd/blob/master/server_test.go#L32-L46).
+A minimal example can be found [here](https://github.com/cybozu-go/cmd/blob/5a2c7f22139988fd2048572bb23368f9fafcf984/server_test.go#L50-L55).
 
 <a name="exec"></a>
 Command execution
