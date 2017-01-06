@@ -140,7 +140,7 @@ graceful stop function.
 Unlike `*http.Server`, `HTTPServer`'s [`ListenAndServe`](https://godoc.org/github.com/cybozu-go/cmd#HTTPServer.ListenAndServe)
 returns immediately.  The server itself runs in a goroutine started by `Go` in an environment.
 
-Example of its usage is [here](https://github.com/cybozu-go/cmd/blob/master/example_test.go#L41).
+Example of its usage is [here](https://github.com/cybozu-go/cmd/blob/5a2c7f22139988fd2048572bb23368f9fafcf984/example_test.go#L52).
 
 <a name="httpclient"></a>
 HTTP client
