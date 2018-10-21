@@ -24,7 +24,7 @@ How to propagate request ID
 ---------------------------
 
 Between function/method calls, we can use `context` of course.
-The context key of request ID is [`RequestIDContextKey`](https://godoc.org/github.com/cybozu-go/cmd#pkg-constants).
+The context key of request ID is [`RequestIDContextKey`](https://godoc.org/github.com/cybozu-go/well#pkg-constants).
 
 Since the framework provides contexts everywhere, it should be easy
 to keep one for ID propagation.  Note that the context of HTTP request 
@@ -34,21 +34,21 @@ and be set by [`http.Request.WithContext`](https://golang.org/pkg/net/http/#Requ
 Between HTTP servers, we use a special header "X-Cybozu-Request-ID".
 The value of the header is used as request ID, if the header exists.
 
-[`HTTPClient`](https://godoc.org/github.com/cybozu-go/cmd#HTTPClient),
+[`HTTPClient`](https://godoc.org/github.com/cybozu-go/well#HTTPClient),
 a wrapper for `http.Client`, automatically adds the header if the context
 of the request passed to `Do` has a request ID.
 
 ID generation
 -------------
 
-Although the framework comes with [an ultra fast ID generator](https://godoc.org/github.com/cybozu-go/cmd#IDGenerator),
+Although the framework comes with [an ultra fast ID generator](https://godoc.org/github.com/cybozu-go/well#IDGenerator),
 for most cases request ID is generated automatically.
 
-[`HTTPServer`](https://godoc.org/github.com/cybozu-go/cmd#HTTPServer),
+[`HTTPServer`](https://godoc.org/github.com/cybozu-go/well#HTTPServer),
 a wrapper for `http.Server`, issues a new request ID if an incoming request
 does not have "X-Cybozu-Request-ID" header.
 
-[`Server`](https://godoc.org/github.com/cybozu-go/cmd#Server) issues a new request ID
+[`Server`](https://godoc.org/github.com/cybozu-go/well#Server) issues a new request ID
 for each new connection and passes it to the handler function.
 
 `Environment.GoWithID` issues/overwrites a new request ID for each goroutine.
@@ -62,7 +62,7 @@ The logs have request ID field if contexts given to them have request IDs.
 You need to set a context in `http.Request` before calling `HTTPClient.Do` as follows:
 ```go
 // Initialize at some point.
-var client *cmd.HTTPClient
+var client *well.HTTPClient
 
 func foo(ctx context.Context) error {
     r, err := http.NewRequest("GET", "http://.../", nil)
@@ -85,11 +85,11 @@ func foo(ctx context.Context) error {
 }
 ```
 
-Use [`FieldsWithContext`](https://godoc.org/github.com/cybozu-go/cmd#FieldsFromContext)
+Use [`FieldsWithContext`](https://godoc.org/github.com/cybozu-go/well#FieldsFromContext)
 function to prepare log fields if you want to record logs by yourself:
 ```go
 func foo(ctx context.Context) {
-    fields := cmd.FieldsWithContext(ctx)
+    fields := well.FieldsWithContext(ctx)
     fields["other_field"] = "other value"
     log.Info("log message", fields)
 }
