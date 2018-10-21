@@ -2,12 +2,12 @@ Summary for the impatient
 -------------------------
 
 1. Read about [context][] and praise it.
-2. See examples ([CLI](https://godoc.org/github.com/cybozu-go/cmd#example-package--Basic), [HTTP server](https://godoc.org/github.com/cybozu-go/cmd#example-package--Http)) and copy them.
-3. Wrap [`*http.Server`](https://golang.org/pkg/net/http/#Server) in [`cmd.HTTPServer`](https://godoc.org/github.com/cybozu-go/cmd#HTTPServer).
-4. Wrap [`*http.Client`](https://golang.org/pkg/net/http/#Client) in [`cmd.HTTPClient`](https://godoc.org/github.com/cybozu-go/cmd#HTTPClient).  
-    Use [`Do`](https://godoc.org/github.com/cybozu-go/cmd#HTTPClient.Do).  Never use `Get`,`Head`,`Post`,`PostForm`.
-5. Use [`cmd.CommandContext`](https://godoc.org/github.com/cybozu-go/cmd#CommandContext) instead of [`exec.Command`](https://golang.org/pkg/os/exec/#Command) and [`exec.CommandContext`](https://golang.org/pkg/os/exec/#CommandContext).
-6. Use [`cmd.FieldsFromContext`](https://godoc.org/github.com/cybozu-go/cmd#FieldsFromContext) to prepare log fields.  
+2. See examples ([CLI](https://godoc.org/github.com/cybozu-go/well#example-package--Basic), [HTTP server](https://godoc.org/github.com/cybozu-go/well#example-package--Http)) and copy them.
+3. Wrap [`*http.Server`](https://golang.org/pkg/net/http/#Server) in [`well.HTTPServer`](https://godoc.org/github.com/cybozu-go/well#HTTPServer).
+4. Wrap [`*http.Client`](https://golang.org/pkg/net/http/#Client) in [`well.HTTPClient`](https://godoc.org/github.com/cybozu-go/well#HTTPClient).  
+    Use [`Do`](https://godoc.org/github.com/cybozu-go/well#HTTPClient.Do).  Never use `Get`,`Head`,`Post`,`PostForm`.
+5. Use [`well.CommandContext`](https://godoc.org/github.com/cybozu-go/well#CommandContext) instead of [`exec.Command`](https://golang.org/pkg/os/exec/#Command) and [`exec.CommandContext`](https://golang.org/pkg/os/exec/#CommandContext).
+6. Use [`well.FieldsFromContext`](https://godoc.org/github.com/cybozu-go/well#FieldsFromContext) to prepare log fields.  
     Doing so will add request tracking information to your logs.
 
 The rest of this document is structured as follows:
@@ -26,11 +26,12 @@ The rest of this document is structured as follows:
 Overview
 --------
 
-`github.com/cybozu-go/cmd` is a context-based framework to build well-managed programs.
+`github.com/cybozu-go/well` is a context-based framework to build well-managed programs.
 
 Our definition of *well-managed* is:
 - Important activities are logged.
 - Goroutines can be stopped gracefully.
+- Signals are handled properly.
 
 Let's see how we can do this.
 
@@ -47,13 +48,13 @@ The only thing you must do is to call `LogConfig.Apply`.
 A minimal example looks like:
 ```go
 import (
-    "github.com/cybozu-go/cmd"
     "github.com/cybozu-go/log"
+    "github.com/cybozu-go/well"
 )
 
 func main() {
     flag.Parse()
-    cmd.LogConfig{}.Apply()
+    well.LogConfig{}.Apply()
     log.Info("test", map[string]interface{}{
         "field1": 123,
         "field2": []string{"a", "b", "c"},
@@ -61,7 +62,7 @@ func main() {
 }
 ```
 
-More concrete example is [here](https://godoc.org/github.com/cybozu-go/cmd#example-LogConfig).
+More concrete example is [here](https://godoc.org/github.com/cybozu-go/well#example-LogConfig).
 
 <a name="environment"></a>
 Context and `Environment`
@@ -74,19 +75,19 @@ Problems that `context` solves well include:
 - Cancel goroutines immediately when one of them returns an error.
 - Carry request-scoped values between function calls.
 
-[`Environment`](https://godoc.org/github.com/cybozu-go/cmd#Environment) is built on top of
+[`Environment`](https://godoc.org/github.com/cybozu-go/well#Environment) is built on top of
 `context` to provide a kind of barrier synchronization of goroutines.  A notable difference
 from barriers is that `Environment` owns a base context which is inherited by goroutines
-started by its [`Go`](https://godoc.org/github.com/cybozu-go/cmd#Environment.Go) method.
+started by its [`Go`](https://godoc.org/github.com/cybozu-go/well#Environment.Go) method.
 
 ```go
 import (
-    "github.com/cybozu-go/cmd"
     "github.com/cybozu-go/log"
+    "github.com/cybozu-go/well"
 )
 
 func main() {
-    env := cmd.NewEnvironment(context.Background())
+    env := well.NewEnvironment(context.Background())
 
     // If a goroutine started by Go returns non-nil error,
     // the framework calls env.Cancel(err) to signal other
@@ -112,7 +113,7 @@ func main() {
 }
 ```
 
-Calling [`Cancel`](https://godoc.org/github.com/cybozu-go/cmd#Environment.Cancel) for an
+Calling [`Cancel`](https://godoc.org/github.com/cybozu-go/well#Environment.Cancel) for an
 environment cancels the base context and will effectively signals all goroutines started
 by its `Go` to return quickly.  If one of the goroutines started by `Go` returns a non-nil
 error, the framework calls `Cancel` immediately.
@@ -121,8 +122,8 @@ error, the framework calls `Cancel` immediately.
 
 The framework initializes an `Environment` as the global environment.  The global environment
 can be referenced from everywhere via package-level functions such as
-[`Go`](https://godoc.org/github.com/cybozu-go/cmd#Go), and
-[`Cancel`](https://godoc.org/github.com/cybozu-go/cmd#Cancel).
+[`Go`](https://godoc.org/github.com/cybozu-go/well#Go), and
+[`Cancel`](https://godoc.org/github.com/cybozu-go/well#Cancel).
 
 The framework also installs a signal handler that calls `Cancel` for the global environment
 when the program receives SIGINT or SIGTERM.
@@ -133,22 +134,22 @@ We think depending on the global environment is advisable, but you can go withou
 HTTP server
 -----------
 
-[`HTTPServer`](https://godoc.org/github.com/cybozu-go/cmd#HTTPServer) is a wrapper for
+[`HTTPServer`](https://godoc.org/github.com/cybozu-go/well#HTTPServer) is a wrapper for
 [`*http.Server`](https://golang.org/pkg/net/http/#Server).  It provides access logs and
 graceful stop function.
 
-Unlike `*http.Server`, `HTTPServer`'s [`ListenAndServe`](https://godoc.org/github.com/cybozu-go/cmd#HTTPServer.ListenAndServe)
+Unlike `*http.Server`, `HTTPServer`'s [`ListenAndServe`](https://godoc.org/github.com/cybozu-go/well#HTTPServer.ListenAndServe)
 returns immediately.  The server itself runs in a goroutine started by `Go` in an environment.
 
-Example of its usage is [here](https://github.com/cybozu-go/cmd/blob/5a2c7f22139988fd2048572bb23368f9fafcf984/example_test.go#L52).
+Example of its usage is [here](https://github.com/cybozu-go/well/blob/5a2c7f22139988fd2048572bb23368f9fafcf984/example_test.go#L52).
 
 <a name="httpclient"></a>
 HTTP client
 -----------
 
-[`HTTPClient`](https://godoc.org/github.com/cybozu-go/cmd#HTTPClient) is a wrapper for
+[`HTTPClient`](https://godoc.org/github.com/cybozu-go/well#HTTPClient) is a wrapper for
 [`*http.Client`](https://golang.org/pkg/net/http/#Client).  It records HTTP request logs
-by overriding [`Do`](https://godoc.org/github.com/cybozu-go/cmd#HTTPClient.Do).
+by overriding [`Do`](https://godoc.org/github.com/cybozu-go/well#HTTPClient.Do).
 
 Go 1.7 adds context to `*http.Request` to support context-based cancellation.  Users of
 this framework should set a context to it by [`http.Request.WithContext`](https://golang.org/pkg/net/http/#Request.WithContext),
@@ -161,20 +162,20 @@ import (
     "flag"
     "http"
 
-    "github.com/cybozu-go/cmd"
     "github.com/cybozu-go/log"
+    "github.com/cybozu-go/well"
 )
 
 func main() {
     flag.Parse()
-    cmd.LogConfig{}.Apply()
+    well.LogConfig{}.Apply()
 
-    client := &cmd.HTTPClient{
+    client := &well.HTTPClient{
         Client: &http.Client{},
         Severity: log.LvDebug,    // record successful requests as debug level logs.
     }
 
-    cmd.Go(func(ctx context.Context() error) {
+    well.Go(func(ctx context.Context() error) {
         req, _ := http.NewRequest("GET", "http://...", nil)
         req = req.WithContext(ctx)
         resp, err := client.Do(req)
@@ -185,8 +186,8 @@ func main() {
         return nil
     })
 
-    cmd.Stop()
-    err := cmd.Wait()
+    well.Stop()
+    err := well.Wait()
     if err != nil {
         log.ErrorExit(err)
     }
@@ -197,20 +198,20 @@ func main() {
 Generic server
 --------------
 
-[`Server`](https://godoc.org/github.com/cybozu-go/cmd#Server) provides a skeleton
+[`Server`](https://godoc.org/github.com/cybozu-go/well#Server) provides a skeleton
 implementation of generic network servers.  It provides graceful stop function.
 
-A minimal example can be found [here](https://github.com/cybozu-go/cmd/blob/5a2c7f22139988fd2048572bb23368f9fafcf984/server_test.go#L50-L55).
+A minimal example can be found [here](https://github.com/cybozu-go/well/blob/5a2c7f22139988fd2048572bb23368f9fafcf984/server_test.go#L50-L55).
 
 <a name="exec"></a>
 Command execution
 -----------------
 
-[`LogCmd`](https://godoc.org/github.com/cybozu-go/cmd#LogCmd) is a wrapper for
+[`LogCmd`](https://godoc.org/github.com/cybozu-go/well#LogCmd) is a wrapper for
 [`*exec.Cmd`](https://golang.org/pkg/os/exec/#Cmd).  It records command execution logs
 by overriding `*exec.Cmd` methods such as `Run`, `Output`, and `Wait`.
 
-Use [`CommandContext`](https://godoc.org/github.com/cybozu-go/cmd#CommandContext) to
+Use [`CommandContext`](https://godoc.org/github.com/cybozu-go/well#CommandContext) to
 initialize `LogCmd` struct.
 
 <a name="tracking"></a>
