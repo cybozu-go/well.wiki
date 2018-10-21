@@ -18,7 +18,7 @@ keeps listening sockets and passes them to actual network server processes.  Whe
 the master process shuts down the current server gracefully and starts a new server process.
 Because listening sockets are kept between restarts, clients will not experience server failure.
 
-[`cmd.Graceful`](https://godoc.org/github.com/cybozu-go/cmd#Graceful) helps implementation of such servers.
+[`well.Graceful`](https://godoc.org/github.com/cybozu-go/well#Graceful) helps implementation of such servers.
 It creates listening sockets and passes them to a child process that executes the same binary of the
 master process.  The child can identify itself not the master by a special environment variable
 `CYBOZU_LISTEN_FDS`.  The child then uses listening sockets passed by the master to accept connections.
@@ -42,14 +42,14 @@ import (
     "net/http"
     "time"
 
-    "github.com/cybozu-go/cmd"
     "github.com/cybozu-go/log"
+    "github.com/cybozu-go/well"
 )
 
 // serve is called in child processes.
 func serve(listeners []net.Listener) {
-    // cmd.HTTPServer implements graceful stoppable HTTP server.
-    s := &cmd.HTTPServer{
+    // well.HTTPServer implements graceful stoppable HTTP server.
+    s := &well.HTTPServer{
         Server: &http.Server{
             Handler: http.FileServer(http.Dir("/path/to/files")),
         },
@@ -58,8 +58,8 @@ func serve(listeners []net.Listener) {
         s.Serve(ln)
     }
 
-    err := cmd.Wait()
-    if err != nil && !cmd.IsSignaled(err) {
+    err := well.Wait()
+    if err != nil && !well.IsSignaled(err) {
         log.ErrorExit(err)
     }
 }
@@ -74,9 +74,9 @@ func listen() ([]net.Listener, error) {
 
 func main() {
     flag.Parse()
-    cmd.LogConfig{}.Apply()
+    well.LogConfig{}.Apply()
 
-    g := &cmd.Graceful{
+    g := &well.Graceful{
         Listen: listen,
         Serve: serve,
         ExitTimeout: 30 * time.Second,
@@ -84,8 +84,8 @@ func main() {
     g.Run()
 
     // g.Run() only returns in the main process.
-    err := cmd.Wait()
-    if err != nil && !cmd.IsSignaled(err) {
+    err := well.Wait()
+    if err != nil && !well.IsSignaled(err) {
         log.ErrorExit(err)
     }
 }
@@ -94,11 +94,11 @@ func main() {
 You will notice that logs from this program has "pid" field.
 It is the process ID of the current child process.
 
-    2016-08-27T08:22:08.342472Z localhost prog info: "cmd: new child" pid=17082
+    2016-08-27T08:22:08.342472Z localhost prog info: "well: new child" pid=17082
     (snip)
-    2016-08-27T08:22:08.342934Z localhost prog info: "cmd: waiting for all goroutines to complete"
-    2016-08-27T08:22:08.343044Z localhost prog warning: "cmd: got signal" signal="terminated" pid=17082
-    2016-08-27T08:22:08.343148Z localhost prog info: "cmd: waiting for all goroutines to complete" pid=17082
+    2016-08-27T08:22:08.342934Z localhost prog info: "well: waiting for all goroutines to complete"
+    2016-08-27T08:22:08.343044Z localhost prog warning: "well: got signal" signal="terminated" pid=17082
+    2016-08-27T08:22:08.343148Z localhost prog info: "well: waiting for all goroutines to complete" pid=17082
 
 Limitations
 -----------
@@ -139,21 +139,21 @@ Windows
 
 The current implementation does not support Windows.
 
-However, programs using `cmd.Graceful` can be compiled and run on Windows
+However, programs using `well.Graceful` can be compiled and run on Windows
 because the framework provides a dummy implementation.
 
 Systemd socket activation
 -------------------------
 
-[`cmd.SystemdListeners`](https://godoc.org/github.com/cybozu-go/cmd#SystemdListeners)
+[`well.SystemdListeners`](https://godoc.org/github.com/cybozu-go/well#SystemdListeners)
 can be used for `Graceful.Listen` function.  If used, the program can receive
 listeners from [systemd](https://www.freedesktop.org/software/systemd/man/systemd.socket.html).
 
 <a name="mostly"></a>
 ### `Mostly` graceful restart using systemd
 
-`cmd.SystemdListeners` can be used for mostly graceful restart of servers.  Unlike 
-[`cmd.Graceful`](https://godoc.org/github.com/cybozu-go/cmd#Graceful), systemd wait for
+`well.SystemdListeners` can be used for mostly graceful restart of servers.  Unlike 
+[`well.Graceful`](https://godoc.org/github.com/cybozu-go/well#Graceful), systemd wait for
 the current process to terminate before starting the next process.  This is good and bad:
 
 Good points:
@@ -174,15 +174,18 @@ import (
     "net/http"
     "time"
 
-    "github.com/cybozu-go/cmd"
     "github.com/cybozu-go/log"
+    "github.com/cybozu-go/well"
 )
 
 func main() {
     flag.Parse()
-    cmd.LogConfig{}.Apply()
+    err := well.LogConfig{}.Apply()
+    if err != nil {
+        log.ErrorExit(err)
+    }
 
-    s := &cmd.HTTPServer{
+    s := &well.HTTPServer{
         Server: &http.Server{
             Handler: ...
         },
@@ -191,7 +194,7 @@ func main() {
         ShutdownTimeout: 10 * time.Second,
     }
 
-    listeners, err := cmd.SystemdListeners()
+    listeners, err := well.SystemdListeners()
     if err != nil {
         log.ErrorExit(err)
     }
@@ -199,9 +202,9 @@ func main() {
         s.Serve(ln)
     }
 
-    // cmd.Wait waits no longer than 10 seconds.
-    err := cmd.Wait()
-    if err != nil && !cmd.IsSignaled(err) {
+    // well.Wait waits no longer than 10 seconds.
+    err = well.Wait()
+    if err != nil && !well.IsSignaled(err) {
         log.ErrorExit(err)
     }
 }
