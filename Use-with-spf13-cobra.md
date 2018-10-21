@@ -1,5 +1,6 @@
 [Cobra][cobra] together with [pflag][] and [viper] is a toolkit to create command-line tools
-with sub-commands and flags very easily.  
+with sub-commands and flags very easily.
+
 Since cobra does *not* cover contexts, signals, and logging, using cobra with [well][]
 is a perfect combination to build great tools.
 
