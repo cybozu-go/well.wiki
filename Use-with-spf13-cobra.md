@@ -57,6 +57,7 @@ In the root command, add `PersistentPreRun` as follows:
 import (
         "github.com/cybozu-go/log"
         "github.com/cybozu-go/well"
+        "github.com/spf13/cobra"
 )
 
 var rootCmd = &cobra.Command{
