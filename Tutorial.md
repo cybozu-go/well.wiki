@@ -128,7 +128,34 @@ can be referenced from everywhere via package-level functions such as
 The framework also installs a signal handler that calls `Cancel` for the global environment
 when the program receives SIGINT or SIGTERM.
 
-We think depending on the global environment is advisable, but you can go without it anyway.
+You can create a new environment that inherits the global environment like the following code:
+
+```go
+import (
+	"context"
+
+	"github.com/cybozu-go/well"
+)
+
+func main() {
+	well.Go(func(ctx context.Context) error {
+		env := well.NewEnvironment(ctx)
+		env.Go(func(ctx context.Context) error {
+			// do something
+		})
+
+		env.Stop()
+		env.Wait()
+		return nil
+	})
+
+	well.Stop()
+	well.Wait()
+}
+```
+
+You can also pass an arbitrary context to `NewEnvironment` if you do not need the global context like so: `well.NewEnvironment(context.Background())`.
+Note that by doing so you lose the benefits offered by the global environment like signal handling.
 
 <a name="httpserver"></a>
 HTTP server
