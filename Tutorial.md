@@ -87,7 +87,11 @@ import (
 )
 
 func main() {
-    env := well.NewEnvironment(context.Background())
+
+    // You can pass an arbitrary context to `well.NewEnvironment`.
+    // It allows you to stop goroutine with a signal or a deadline.
+    ctx := ...
+    env := well.NewEnvironment(ctx)
 
     // If a goroutine started by Go returns non-nil error,
     // the framework calls env.Cancel(err) to signal other
@@ -154,8 +158,6 @@ func main() {
 }
 ```
 
-You can also pass an arbitrary context to `NewEnvironment` if you do not need the global context like so: `well.NewEnvironment(context.Background())`.
-Note that by doing so you lose the benefits offered by the global environment like signal handling.
 
 <a name="httpserver"></a>
 HTTP server
