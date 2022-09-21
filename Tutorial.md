@@ -89,7 +89,7 @@ import (
 func main() {
 
     // You can pass an arbitrary context to `well.NewEnvironment`.
-    // It allows you to stop goroutine with a signal or a deadline.
+    // It allows you to stop a goroutine with a signal or a deadline.
     ctx := ...
     env := well.NewEnvironment(ctx)
 
